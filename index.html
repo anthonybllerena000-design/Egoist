@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mis estadísticas</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1c1c1b">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#fff;--fg:#1f1f1e;--mut:#6b6a66;--bd:#e3e1da;--card:#f5f4ef;--acc:#3b6d11;--accf:#639922;--ok:#3b6d11;--bad:#a32d2d;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1c1b;--fg:#ececea;--mut:#a3a29c;--bd:#3a3a38;--card:#262625;--acc:#97c459;--accf:#639922;--ok:#97c459;--bad:#f09595;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1c1c1b;--fg:#ececea;--mut:#a3a29c;--bd:#3a3a38;--card:#262625;--acc:#97c459;--accf:#639922;--ok:#97c459;--bad:#f09595;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px;max-width:520px;margin-inline:auto}
+h1{font-size:22px;font-weight:500;margin:8px 0 2px}
+h2{font-size:16px;font-weight:500;margin:28px 0 8px}
+.mut{color:var(--mut);font-size:13px;margin:0}
+.l{font-size:12px;font-weight:500;fill:var(--fg)}
+.t{font-size:11px;fill:var(--mut)}
+.row{display:grid;grid-template-columns:1fr 34px 22px;gap:8px;align-items:center;margin:6px 0}
+.row label{font-size:13px;color:var(--mut)}
+input[type=range]{width:100%;accent-color:var(--accf)}
+.v{text-align:right;font-size:14px}.r{font-weight:500;font-size:16px}
+button{font:inherit;font-size:15px;color:var(--fg);background:transparent;border:1px solid var(--mut);border-radius:8px;padding:8px 14px;cursor:pointer}
+button.p{background:var(--fg);color:var(--bg);border-color:var(--fg);width:100%;margin-top:14px;padding:11px}
+.card{background:var(--card);border-radius:10px;padding:10px 14px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:6px 4px;text-align:right;border-bottom:1px solid var(--bd);font-weight:400}
+td:first-child,th:first-child{text-align:left}th{color:var(--mut)}
+.h{display:flex;justify-content:space-between;align-items:center;width:100%;margin:4px 0;text-align:left}
+.leg{display:flex;gap:14px;font-size:12px;color:var(--mut);justify-content:center;margin-top:2px}
+.leg i{display:inline-block;width:14px;height:0;border-top:2px solid var(--acc);vertical-align:middle;margin-right:5px}
+.leg i.d{border-top:2px dashed var(--mut)}
+</style>
+</head>
+<body>
+<h1>Mis estadísticas</h1>
+<p class="mut" id="date"></p>
+
+<svg width="100%" viewBox="0 0 380 320" role="img" style="display:block;margin-top:8px">
+<title>Hexágono de estadísticas</title>
+<desc>Seis ejes: Social, Físico, Mentalidad, Inteligencia lógica, Inteligencia emocional y Adaptabilidad</desc>
+<circle cx="190" cy="170" r="100" fill="none" stroke="var(--mut)" stroke-width="1.5"/>
+<circle cx="190" cy="170" r="94" fill="none" stroke="var(--bd)" stroke-width="1"/>
+<polygon id="g1" fill="none" stroke="var(--bd)"/><polygon id="g2" fill="none" stroke="var(--bd)"/><polygon id="g3" fill="none" stroke="var(--bd)"/>
+<g id="ax" stroke="var(--bd)"></g>
+<polygon id="old" fill="none" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="5 4" stroke-linejoin="round"/>
+<polygon id="cur" fill="var(--accf)" fill-opacity=".4" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round"/>
+<g id="dots" fill="var(--acc)"></g>
+<text class="l" x="190" y="52" text-anchor="middle">Social</text>
+<text class="l" x="288" y="112">Físico</text>
+<text class="l" x="288" y="232">Mentalidad</text>
+<text class="l" x="190" y="294" text-anchor="middle">Inteligencia</text>
+<text class="l" x="190" y="308" text-anchor="middle">lógica</text>
+<text class="l" x="92" y="228" text-anchor="end">Inteligencia</text>
+<text class="l" x="92" y="242" text-anchor="end">emocional</text>
+<text class="l" x="92" y="112" text-anchor="end">Adaptabilidad</text>
+</svg>
+<div class="leg"><span><i></i>Hoy</span><span id="lg" style="display:none"><i class="d"></i>Último guardado</span></div>
+
+<div id="ctrl" style="margin-top:10px"></div>
+<button class="p" id="save">Guardar hoy</button>
+<p class="mut" id="st" style="text-align:center;margin-top:8px"></p>
+
+<h2>Progreso</h2>
+<div id="prog"></div>
+
+<h2>Historial</h2>
+<div id="hist"></div>
+
+<script>
+var N=["Social","Físico","Mentalidad","Inteligencia lógica","Inteligencia emocional","Adaptabilidad"];
+var CX=190,CY=170,R=86,KEY="stats-hex-v1";
+var entries={},cur=[50,50,50,50,50,50],col=null;
+function $(i){return document.getElementById(i)}
+function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+var TD=today();
+function rk(v){return v>=90?"S":v>=80?"A":v>=70?"B":v>=60?"C":v>=50?"D":v>=40?"E":v>=30?"F":"G"}
+function pt(i,r){var a=i*Math.PI/3;return[CX+r*Math.sin(a),CY-r*Math.cos(a)]}
+function poly(rs){return rs.map(function(r,i){var p=pt(i,r);return p[0].toFixed(1)+","+p[1].toFixed(1)}).join(" ")}
+function ok(v){return Array.isArray(v)&&v.length==6&&v.every(function(x){return typeof x=="number"&&x>=0&&x<=100})}
+function dates(){return Object.keys(entries).sort()}
+function avg(v){return v.reduce(function(a,b){return a+b},0)/6}
+function lsSave(){try{localStorage.setItem(KEY,JSON.stringify(entries))}catch(e){}}
+function lsLoad(){try{var o=JSON.parse(localStorage.getItem(KEY)||"{}");for(var k in o)if(ok(o[k]))entries[k]=o[k]}catch(e){}}
+function say(t){$("st").textContent=t}
+
+$("date").textContent="Hoy: "+TD;
+$("g1").setAttribute("points",poly([28.7,28.7,28.7,28.7,28.7,28.7]));
+$("g2").setAttribute("points",poly([57.3,57.3,57.3,57.3,57.3,57.3]));
+$("g3").setAttribute("points",poly([86,86,86,86,86,86]));
+var ax="";for(var i=0;i<6;i++){var p=pt(i,R);ax+='<line x1="'+CX+'" y1="'+CY+'" x2="'+p[0].toFixed(1)+'" y2="'+p[1].toFixed(1)+'"/>'}
+$("ax").innerHTML=ax;
+
+var rows=document.createDocumentFragment();
+N.forEach(function(n,i){
+  var d=document.createElement("div");d.className="row";
+  var w=document.createElement("div"),lb=document.createElement("label");lb.textContent=n;
+  var inp=document.createElement("input");inp.type="range";inp.min=0;inp.max=100;inp.step=1;inp.id="s"+i;
+  inp.addEventListener("input",function(){cur[i]=+inp.value;draw();say("Cambios sin guardar")});
+  w.appendChild(lb);w.appendChild(inp);
+  var v=document.createElement("span");v.className="v";v.id="v"+i;
+  var r=document.createElement("span");r.className="r";r.id="r"+i;
+  d.appendChild(w);d.appendChild(v);d.appendChild(r);rows.appendChild(d);
+});
+$("ctrl").appendChild(rows);
+
+function draw(){
+  $("cur").setAttribute("points",poly(cur.map(function(v){return v*R/100})));
+  var dots="";cur.forEach(function(v,i){var p=pt(i,v*R/100);dots+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3.5"/>'});
+  $("dots").innerHTML=dots;
+  for(var i=0;i<6;i++){$("s"+i).value=cur[i];$("v"+i).textContent=Math.round(cur[i]);$("r"+i).textContent=rk(cur[i])}
+  var ds=dates(),last=ds.length?entries[ds[ds.length-1]]:null;
+  $("old").setAttribute("points",last?poly(last.map(function(v){return v*R/100})):"");
+  $("lg").style.display=last?"":"none";
+}
+
+function el(t,txt,cls){var e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
+
+function renderProg(){
+  var box=$("prog");box.textContent="";
+  var ds=dates();
+  if(!ds.length){box.appendChild(el("p","Guarda tu primer día para empezar a ver tu progreso.","mut"));return}
+  var W=380,H=150,x0=34,x1=366,y0=14,y1=118;
+  var s='<svg width="100%" viewBox="0 0 '+W+' '+H+'" role="img"><title>Promedio por día</title><desc>Evolución del promedio de tus seis estadísticas</desc>';
+  [0,50,100].forEach(function(g){var y=y1-(y1-y0)*g/100;s+='<line x1="'+x0+'" y1="'+y+'" x2="'+x1+'" y2="'+y+'" stroke="var(--bd)"/><text class="t" x="'+(x0-6)+'" y="'+(y+4)+'" text-anchor="end">'+g+'</text>'});
+  var pts=ds.map(function(d,i){var x=ds.length==1?(x0+x1)/2:x0+(x1-x0)*i/(ds.length-1);var y=y1-(y1-y0)*avg(entries[d])/100;return[x,y]});
+  if(pts.length>1)s+='<polyline fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" points="'+pts.map(function(p){return p[0].toFixed(1)+","+p[1].toFixed(1)}).join(" ")+'"/>';
+  pts.forEach(function(p){s+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3.5" fill="var(--acc)"/>'});
+  s+='<text class="t" x="'+x0+'" y="140">'+ds[0].replace(/[<&>"']/g,"")+'</text>';
+  if(ds.length>1)s+='<text class="t" x="'+x1+'" y="140" text-anchor="end">'+ds[ds.length-1].replace(/[<&>"']/g,"")+'</text>';
+  s+='</svg>';
+  var wrap=document.createElement("div");wrap.innerHTML=s;box.appendChild(wrap);
+  if(ds.length<2){box.appendChild(el("p","Con dos días guardados verás cuánto cambió cada estadística.","mut"));return}
+  var a=entries[ds[0]],b=entries[ds[ds.length-1]];
+  var t=document.createElement("table"),hd=t.insertRow();
+  ["Estadística","Inicio","Ahora","Cambio"].forEach(function(h){hd.appendChild(el("th",h))});
+  N.forEach(function(n,i){
+    var r=t.insertRow(),d=Math.round(b[i]-a[i]);
+    r.insertCell().textContent=n;r.insertCell().textContent=Math.round(a[i]);r.insertCell().textContent=Math.round(b[i]);
+    var c=r.insertCell();c.textContent=(d>0?"+":"")+d;c.style.color=d>0?"var(--ok)":d<0?"var(--bad)":"var(--mut)";
+  });
+  box.appendChild(t);
+}
+
+function renderHist(){
+  var box=$("hist");box.textContent="";
+  var ds=dates().reverse();
+  if(!ds.length){box.appendChild(el("p","Aún no hay días guardados.","mut"));return}
+  ds.forEach(function(d){
+    var v=entries[d],b=document.createElement("button");b.className="h";
+    b.appendChild(el("span",d));
+    b.appendChild(el("span","Promedio "+Math.round(avg(v))+" · "+rk(avg(v))));
+    b.addEventListener("click",function(){cur=v.slice();draw();say("Cargado "+d+". Guarda para sobrescribir hoy.");window.scrollTo(0,0)});
+    box.appendChild(b);
+  });
+}
+
+function refresh(){draw();renderProg();renderHist()}
+
+$("save").addEventListener("click",function(){
+  var v=cur.map(Math.round);entries[TD]=v;lsSave();refresh();
+  if(col){col.doc(TD).set({v:v}).then(function(){say("Guardado: "+TD)},function(){say("Guardado en este dispositivo. No se pudo sincronizar.")})}
+  else say("Guardado en este dispositivo: "+TD);
+});
+
+lsLoad();
+var ds0=dates();if(ds0.length)cur=entries[TD]?entries[TD].slice():entries[ds0[ds0.length-1]].slice();
+refresh();
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+</script>
+</body>
+</html>
